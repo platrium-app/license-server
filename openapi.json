@@ -1,0 +1,509 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Platrium License Server",
+    "version": "1"
+  },
+  "servers": [
+    {
+      "url": "https://license.platrium.org"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "installation": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "Platrium-Installation",
+        "description": "The license request of the installation."
+      },
+      "time": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "Platrium-Time",
+        "description": "Now, in RFC 3339. It may be off by five minutes."
+      },
+      "signature": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "Platrium-Signature",
+        "description": "Ed25519 with the key of the installation, in base64url without padding, over these lines: platrium_call_v1, the method, the path, Platrium-Time and the body, with \\n between them."
+      }
+    },
+    "schemas": {
+      "Plans": {
+        "type": "object",
+        "properties": {
+          "plans": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Plan"
+            }
+          },
+          "trial_days": {
+            "type": "integer"
+          },
+          "terms_url": {
+            "type": "string",
+            "format": "uri"
+          }
+        },
+        "required": [
+          "plans",
+          "trial_days",
+          "terms_url"
+        ]
+      },
+      "Plan": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "features": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "billing": {
+            "type": "string",
+            "enum": [
+              "fixed",
+              "growing",
+              "unlimited"
+            ]
+          },
+          "period": {
+            "type": "string",
+            "enum": [
+              "month",
+              "year"
+            ]
+          },
+          "amount": {
+            "type": "integer",
+            "description": "In the smallest unit of the currency, for each user unless it is unlimited."
+          },
+          "currency": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "description",
+          "features",
+          "billing",
+          "period",
+          "amount",
+          "currency"
+        ]
+      },
+      "Failure": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ]
+      },
+      "Issued": {
+        "type": "object",
+        "properties": {
+          "license": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "license"
+        ]
+      },
+      "TrialOrder": {
+        "type": "object",
+        "properties": {
+          "customer": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "The name that the license shows."
+          }
+        },
+        "required": [
+          "customer"
+        ]
+      },
+      "Page": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "description": "Where to send the browser."
+          }
+        },
+        "required": [
+          "url"
+        ]
+      },
+      "CheckoutOrder": {
+        "type": "object",
+        "properties": {
+          "plan": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "users": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000000,
+            "description": "Needed unless the plan is unlimited."
+          },
+          "return_url": {
+            "type": "string",
+            "maxLength": 2000,
+            "format": "uri",
+            "description": "Where the browser goes afterwards, which is the License page."
+          }
+        },
+        "required": [
+          "plan",
+          "return_url"
+        ]
+      },
+      "PortalOrder": {
+        "type": "object",
+        "properties": {
+          "return_url": {
+            "type": "string",
+            "maxLength": 2000,
+            "format": "uri",
+            "description": "Where the browser goes afterwards, which is the License page."
+          }
+        },
+        "required": [
+          "return_url"
+        ]
+      },
+      "Renewed": {
+        "type": "object",
+        "properties": {
+          "license": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Null if nothing is paid. The one from before works until its end."
+          },
+          "subscription": {
+            "$ref": "#/components/schemas/Subscription"
+          }
+        },
+        "required": [
+          "license",
+          "subscription"
+        ]
+      },
+      "Subscription": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "active",
+              "past_due",
+              "cancelled"
+            ]
+          },
+          "billing": {
+            "type": "string",
+            "enum": [
+              "fixed",
+              "growing",
+              "unlimited"
+            ]
+          },
+          "period": {
+            "type": "string",
+            "enum": [
+              "month",
+              "year"
+            ]
+          },
+          "users": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "paid_until": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "cancels_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "state",
+          "billing",
+          "period",
+          "users",
+          "paid_until",
+          "cancels_at"
+        ]
+      },
+      "Renewal": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "string",
+            "maxLength": 100,
+            "description": "The version of Platrium."
+          },
+          "active_users": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000,
+            "description": "How many people can sign in. Only for a growing subscription, others don't tell."
+          }
+        },
+        "required": [
+          "version"
+        ]
+      }
+    },
+    "parameters": {}
+  },
+  "paths": {
+    "/v1/plans": {
+      "get": {
+        "summary": "What can be bought, for the License page and the website",
+        "responses": {
+          "200": {
+            "description": "The plans.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Plans"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "It failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/trials": {
+      "post": {
+        "summary": "Start the trial of an installation",
+        "description": "There is one for each installation. Asking again returns a license with the same end.",
+        "security": [
+          {
+            "installation": [],
+            "time": [],
+            "signature": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TrialOrder"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "A license.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Issued"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "It failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/checkouts": {
+      "post": {
+        "summary": "Buy a subscription for an installation",
+        "security": [
+          {
+            "installation": [],
+            "time": [],
+            "signature": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckoutOrder"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The page to pay on.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "It failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/portal-sessions": {
+      "post": {
+        "summary": "Manage the subscription of an installation",
+        "security": [
+          {
+            "installation": [],
+            "time": [],
+            "signature": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PortalOrder"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The page with invoices, cards and cancelling.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "It failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/licenses": {
+      "post": {
+        "summary": "Get the license for what is paid",
+        "description": "Installations with a subscription ask once a week.",
+        "security": [
+          {
+            "installation": [],
+            "time": [],
+            "signature": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Renewal"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "A license, if anything is paid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Renewed"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "It failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "webhooks": {}
+}

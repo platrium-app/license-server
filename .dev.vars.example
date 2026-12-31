@@ -1,0 +1,7 @@
+# Copy this to .dev.vars. Never use live keys here.
+
+# What "platrium-license issuer" wrote, on one line.
+ISSUER={"issuer":"platrium_issuer_v1...","private_key":"..."}
+STRIPE_SECRET_KEY=sk_test_...
+# "stripe listen" prints it.
+STRIPE_WEBHOOK_SECRET=whsec_...
