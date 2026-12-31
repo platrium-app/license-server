@@ -1,0 +1,19 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "platrium-license-server",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-12-01",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "platrium-licenses",
+      // "wrangler d1 create platrium-licenses" prints the real one.
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+  // Calls per address and minute.
+  "ratelimits": [{ "name": "RATE_LIMIT", "namespace_id": "1001", "simple": { "limit": 60, "period": 60 } }],
+  "vars": { "TERMS_URL": "https://platrium.org/terms", "TRIAL_DAYS": "30", "STRIPE_TAX": "false" },
+  "observability": { "enabled": true, "head_sampling_rate": 1 }
+}
